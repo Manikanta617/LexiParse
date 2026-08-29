@@ -1,0 +1,25 @@
+{
+  "hosting": {
+    "site": "lexiparse-app",
+    "public": "frontend/dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/dashboard**",
+        "destination": "/dashboard.html"
+      },
+      {
+        "source": "/upload**",
+        "destination": "/upload.html"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
