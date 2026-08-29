@@ -164,15 +164,27 @@ firebase deploy --only hosting
 
 ---
 
-## 🧪 Automated Verification & Testing
+## 🧪 Automated Testing & CI/CD
 
-The repository includes end-to-end integration and live cloud verification suites:
+LexiParse features a multi-tiered testing strategy separating hermetic CI test suites from live cloud integration verification:
+
+### 1. Automated CI Test Suite (Zero External Dependencies)
+Runs in GitHub Actions on every push/PR without external credentials:
 ```bash
-# Test local end-to-end extraction and ADK agent pipeline
-python test_e2e_pipeline.py
+# Run all unit and API contract tests (25 tests, < 2s)
+pytest tests/unit tests/api -v
+```
+- **`tests/unit/test_audit_logic.py`**: Pure logic validation for confidence evaluation, auto-renewal detection, portfolio liability anomaly thresholds, and weighted risk score calculations.
+- **`tests/api/test_contracts_api.py`**: FastAPI contract validation, payload sizing, PDF MIME type enforcement, and background worker dispatch assertions.
 
-# Test live deployed Cloud Run and ClickHouse integration
-python test_cloud_run_live.py
+### 2. Live Cloud Integration Tests (Requires Live GCP & ClickHouse Credentials)
+Run manually to verify live Vertex AI extraction and deployed Cloud Run infrastructure:
+```bash
+# Test local end-to-end extraction and ADK agent pipeline against live APIs
+python tests/integration/test_e2e_pipeline.py
+
+# Test live deployed Cloud Run service and ClickHouse Cloud database
+python tests/integration/test_cloud_run_live.py
 ```
 
 ---

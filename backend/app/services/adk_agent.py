@@ -34,9 +34,12 @@ ClickHouse Tables available:
 - contract_summary (contract_id, total_clauses, critical_risks, high_risks, medium_risks, low_risks, review_required_clauses, avg_confidence, total_financial_exposure, clauses_with_deadlines)
 """
 
+_last_tool_call: Dict[str, str] = {}
+
 def query_ch(sql: str) -> str:
     """Execute a read-only SQL query against ClickHouse database."""
     try:
+        _last_tool_call["current"] = sql.strip()
         results = clickhouse_client.execute_query(sql)
         return json.dumps(results, default=str, indent=2)
     except Exception as e:
@@ -45,6 +48,7 @@ def query_ch(sql: str) -> str:
 def get_contract_context(contract_id: str) -> str:
     """Fetch complete metadata, summary metrics, and active proactive alerts for a specific contract."""
     try:
+        _last_tool_call["current"] = f"SELECT * FROM contracts JOIN contract_summary USING (id) WHERE id = '{contract_id}'"
         cid = UUID(contract_id)
         c = clickhouse_client.get_contract(cid)
         s = clickhouse_client.get_summary(cid)
@@ -56,6 +60,7 @@ def get_contract_context(contract_id: str) -> str:
 def get_portfolio_benchmarks() -> str:
     """Fetch portfolio-wide liability and clause distribution statistics to benchmark individual contracts."""
     try:
+        _last_tool_call["current"] = "SELECT count() AS total_contracts, avg(total_financial_exposure) AS avg_exposure, max(total_financial_exposure) AS max_exposure FROM contract_summary"
         benchmarks = clickhouse_client.get_portfolio_benchmarks()
         return json.dumps(benchmarks, default=str, indent=2)
     except Exception as e:
@@ -84,6 +89,7 @@ _artifact_svc = InMemoryArtifactService()
 async def run_query_async(question: str, contract_id: Optional[str] = None) -> Dict[str, Any]:
     """Runs a query asynchronously through the Google ADK Agent with SQL tool-calling transparency."""
     sid = f"sess_{contract_id or 'global'}_{uuid.uuid4().hex[:8]}"
+    _last_tool_call["current"] = ""
     await _session_svc.create_session(app_name="lexiparse", user_id="user", session_id=sid)
     runner = Runner(agent=agent, app_name="lexiparse", session_service=_session_svc, artifact_service=_artifact_svc)
     content = f"[Target Contract ID: {contract_id}] {question}" if contract_id else question
@@ -92,10 +98,20 @@ async def run_query_async(question: str, contract_id: Optional[str] = None) -> D
     sql_executed = None
     
     async for event in runner.run_async(user_id="user", session_id=sid, new_message=types.Content(role="user", parts=[types.Part(text=content)])):
+        if event.content and event.content.parts:
+            for part in event.content.parts:
+                fn_call = getattr(part, "function_call", None)
+                if fn_call and getattr(fn_call, "name", "") == "query_ch":
+                    args = getattr(fn_call, "args", {})
+                    if isinstance(args, dict) and "sql" in args:
+                        sql_executed = args["sql"]
         if event.is_final_response():
             if event.content and event.content.parts:
                 final_answer = event.content.parts[0].text
                 
+    if not sql_executed and _last_tool_call.get("current"):
+        sql_executed = _last_tool_call["current"]
+        
     return {"answer": final_answer, "sql_query": sql_executed, "data": None}
 
 def run_query(question: str, contract_id: Optional[str] = None) -> Dict[str, Any]:

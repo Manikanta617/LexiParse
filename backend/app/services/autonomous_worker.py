@@ -5,7 +5,7 @@ from typing import Dict, Any, List
 from uuid import UUID
 import httpx
 from app.config import get_settings
-from app.services import clickhouse_client, document_parser
+from app.services import clickhouse_client, document_parser, audit_logic
 
 logger = logging.getLogger("lexiparse.autonomous_worker")
 settings = get_settings()
@@ -41,9 +41,7 @@ def run_autonomous_audit_pipeline(contract_id: UUID, pdf_bytes: bytes):
         avg_liability = portfolio.get("avg_liability", 0.0)
         
         for c in clauses:
-            confidence = float(c.get("confidence_score", 1.0))
-            requires_review = c.get("requires_review", False)
-            if confidence < 0.75 or requires_review:
+            if audit_logic.is_low_confidence(c):
                 low_confidence_count += 1
                 alerts.append({
                     "alert_type": "low_confidence_clause",
@@ -54,30 +52,13 @@ def run_autonomous_audit_pipeline(contract_id: UUID, pdf_bytes: bytes):
                 })
             
             # Check for auto-renewal traps
-            deadlines = c.get("deadlines", [])
-            category = c.get("category", "").lower()
-            text_lower = c.get("text", "").lower()
-            
-            if "renewal" in text_lower or "renew" in text_lower or "termination" in category:
-                for d in deadlines:
-                    alerts.append({
-                        "alert_type": "auto_renewal_lockin",
-                        "severity": "high",
-                        "title": f"Proactive Alert: Auto-Renewal Clause in '{c.get('heading')}'",
-                        "message": f"Autonomous audit detected renewal window constraint: '{d}'. Failure to issue notice locks contract into successive terms.",
-                        "action_recommendation": f"Schedule calendar reminder for notice deadline ({d}) and verify cancellation terms."
-                    })
+            renewal_alerts = audit_logic.detect_renewal_alert(c)
+            alerts.extend(renewal_alerts)
             
             # Check for indemnification or liability anomalies
-            impact = float(c.get("financial_impact_usd", 0.0))
-            if category in ["indemnity", "liability"] and (impact > avg_liability * 1.5 if avg_liability > 0 else impact > 50000):
-                alerts.append({
-                    "alert_type": "liability_anomaly",
-                    "severity": "critical",
-                    "title": f"High Exposure Detected: {c.get('heading')}",
-                    "message": f"Estimated financial exposure (${impact:,.2f}) significantly exceeds portfolio median risk profile.",
-                    "action_recommendation": "Renegotiate mutual aggregate liability cap or secure additional indemnification carve-outs."
-                })
+            liability_alert = audit_logic.detect_liability_anomaly(c, avg_liability)
+            if liability_alert:
+                alerts.append(liability_alert)
                 
         # 4. Proactive General Audit Alert if critical risks present
         critical_count = sum(1 for c in clauses if c.get("risk_level") == "critical")
@@ -107,7 +88,7 @@ def run_autonomous_audit_pipeline(contract_id: UUID, pdf_bytes: bytes):
                     logger.warning(f"Failed to post alert webhook: {ex}")
 
         # 5. Compute overall risk score (0-10)
-        score = min(10, critical_count * 3 + high_count * 2 + (1 if low_confidence_count > 0 else 0))
+        score = audit_logic.compute_risk_score(clauses, low_confidence_count)
         clickhouse_client.update_contract_stats(contract_id, len(clauses), score)
         
         # 6. Update Final Status

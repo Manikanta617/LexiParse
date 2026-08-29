@@ -4,7 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import {
   ArrowLeft, Scale, Shield, AlertTriangle, FileText, MessageSquare,
   Send, Loader2, BellRing, Sparkles, CheckCircle2, AlertOctagon,
-  Clock, CheckCircle, ExternalLink
+  Clock, CheckCircle, ExternalLink, Database
 } from "lucide-react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts"
 
@@ -255,7 +255,7 @@ function DashboardContent() {
                 Graceful Degradation & Low-Confidence Clause Review
               </h2>
               <p className="text-sm text-muted-foreground">
-                Judges reward transparent handling of edge cases. When extraction confidence falls below 75% or ambiguous legal nuance is detected,
+                Legal teams need transparent handling of edge cases, not confident-sounding guesses. When extraction confidence falls below 75% or ambiguous legal nuance is detected,
                 LexiParse routes clauses to this review queue rather than presenting uncertain interpretations as fact.
               </p>
             </div>
@@ -427,11 +427,18 @@ function DashboardContent() {
                       : "bg-secondary border border-border"
                   }`}
                 >
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                  {m.type === "user" ? (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                  ) : (
+                    <FormattedMessage content={m.text} />
+                  )}
                   {m.sql && (
                     <div className="mt-3 pt-3 border-t border-border/50">
-                      <p className="text-xs text-muted-foreground mb-1 font-semibold">Executed SQL Query:</p>
-                      <code className="text-xs bg-background/70 p-2.5 rounded block overflow-x-auto font-mono text-primary">
+                      <p className="text-xs text-muted-foreground mb-1 font-semibold flex items-center gap-1.5">
+                        <Database className="w-3.5 h-3.5 text-primary" />
+                        Executed ClickHouse SQL:
+                      </p>
+                      <code className="text-xs bg-background/80 p-2.5 rounded-lg border border-border block overflow-x-auto font-mono text-primary">
                         {m.sql}
                       </code>
                     </div>
@@ -493,4 +500,47 @@ function Badge({ icon, text, colorClass }: any) {
       <span className={colorClass}>{text}</span>
     </div>
   )
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  if (!content) return null
+  const lines = content.split("\n")
+  return (
+    <div className="space-y-1.5 text-sm leading-relaxed">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim()
+        if (trimmed.startsWith("### ")) {
+          return <h4 key={idx} className="font-bold text-base text-primary mt-3 mb-1">{renderInline(trimmed.replace(/^###\s+/, ""))}</h4>
+        }
+        if (trimmed.startsWith("#### ")) {
+          return <h5 key={idx} className="font-semibold text-sm text-foreground mt-2 mb-0.5">{renderInline(trimmed.replace(/^####\s+/, ""))}</h5>
+        }
+        if (trimmed.startsWith("* ") || trimmed.startsWith("- ")) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-2">
+              <span className="text-primary mt-1 text-xs">●</span>
+              <span>{renderInline(trimmed.replace(/^[\*\-]\s+/, ""))}</span>
+            </div>
+          )
+        }
+        if (trimmed === "---") {
+          return <hr key={idx} className="border-border/60 my-2" />
+        }
+        if (!trimmed) {
+          return <div key={idx} className="h-1" />
+        }
+        return <p key={idx}>{renderInline(trimmed)}</p>
+      })}
+    </div>
+  )
+}
+
+function renderInline(text: string) {
+  const parts = text.split(/(\*\*.*?\*\*)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>
+    }
+    return part
+  })
 }
