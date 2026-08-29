@@ -1,20 +1,19 @@
-# LexiParse — Autonomous AI Contract Workflow & Auditor
-## All Things Agentic Hackathon Submission
+# LexiParse — Autonomous AI Contract Analyst & Workflow Auditor
 
-**Track:** **Taskmaster** (Autonomous Agentic Workflows)  
-**AI Model:** **Gemini 3.5 Flash** via Vertex AI & Google ADK  
-**Database:** ClickHouse Cloud  
-**Hosting:** Google Cloud Run (Backend) + Firebase Hosting (Frontend)  
-**Submission Deadline:** August 31, 2026
+**Core Technologies:** Gemini 3.5 Flash (Google Vertex AI) | Google Agent Development Kit (ADK) | ClickHouse Cloud | FastAPI | Next.js 14  
+**Live Application:** [https://lexiparse-app.web.app](https://lexiparse-app.web.app)  
+**API Backend:** [https://lexiparse-api-526506102723.asia-southeast1.run.app](https://lexiparse-api-526506102723.asia-southeast1.run.app)  
 
 ---
 
-## 🎯 Executive Summary & Value Proposition
-Standard legal tools are passive chatbots waiting for questions. **LexiParse** is an **autonomous workflow agent** that takes unattended action the moment a legal contract is ingested:
-- **Unattended Background Evaluation:** Dispatches asynchronous auditing jobs via FastAPI background tasks without blocking client responses.
-- **Proactive Anomaly & Deadline Detection:** Cross-checks renewal notice dates (e.g. 15/30/60-day auto-renewal traps), benchmarks indemnities against portfolio liabilities in ClickHouse, and emits proactive alerts.
-- **Graceful Failure & Confidence Routing:** Low-confidence interpretations (<75%) and ambiguous clauses are automatically routed to a dedicated **Review Queue** rather than asserted as fact.
-- **SQL Transparency via ClickHouse & Google ADK:** Every risk index, financial exposure sum, and deadline metric is computed with verifiable ClickHouse SQL queries coordinated by Google ADK.
+## 🎯 Executive Summary
+Standard commercial AI tools are passive chatbots that sit waiting for user prompts. In legal and procurement workflows, this passivity causes critical deadlines and exposure risks to slip through unnoticed—such as buried 20-day auto-renewal traps, unilateral indemnity shifts, and aggressive liability caps.
+
+**LexiParse** is an **autonomous contract workflow agent** that takes unattended action the moment an agreement is ingested:
+- **Unattended Background Evaluation:** Dispatches asynchronous auditing pipelines via FastAPI background workers without blocking client requests.
+- **Proactive Anomaly & Deadline Detection:** Cross-checks renewal notice dates against contract commencement schedules, benchmarks liabilities against portfolio historical medians in ClickHouse Cloud, and automatically dispatches structured alerts.
+- **Graceful Failure & Confidence Routing:** When extraction confidence falls below 75% or ambiguous phrasing is detected, LexiParse routes the clause to a dedicated **Confidence Review Queue** rather than asserting uncertainty as fact.
+- **SQL Transparency via ClickHouse & Google ADK:** Every risk index, financial exposure sum, and deadline metric is computed with verifiable ClickHouse SQL queries coordinated by Google ADK with read-only query guardrails.
 
 ---
 
@@ -98,7 +97,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `backend/.env`:
+Edit `backend/.env` with your project credentials:
 ```env
 GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 GOOGLE_CLOUD_LOCATION=us-central1
@@ -113,7 +112,6 @@ CLICKHOUSE_DATABASE=default
 
 APP_ENV=development
 CORS_ORIGINS=http://localhost:3000
-ALERT_WEBHOOK_URL=
 ```
 
 Run the backend server:
@@ -139,42 +137,45 @@ Open `http://localhost:3000` in your browser.
 
 ---
 
-## ☁️ Secure Cloud Deployment (Google Cloud Run)
+## ☁️ Production Cloud Deployment
 
-### Backend Deployment (IAM Role-Based Authentication)
-On Cloud Run, we attach a service account with `roles/aiplatform.user` directly rather than packaging credential keys inside the container image:
+### Backend Deployment (Google Cloud Run with IAM Authentication)
+Deploy to Cloud Run attaching a service account with `roles/aiplatform.user` directly:
 
 ```bash
 cd backend
 
 gcloud run deploy lexiparse-api \
   --source . \
-  --region=us-central1 \
+  --region=asia-southeast1 \
+  --service-account=your-sa@your-project.iam.gserviceaccount.com \
   --allow-unauthenticated \
   --min-instances=1 \
   --timeout=600 \
-  --set-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=us-central1,GEMINI_MODEL=gemini-3.5-flash,CLICKHOUSE_HOST=your-ch-host,CLICKHOUSE_PORT=8443,CLICKHOUSE_USERNAME=default,CLICKHOUSE_PASSWORD=your-password,CLICKHOUSE_DATABASE=default
+  --set-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=asia-southeast1,GEMINI_MODEL=gemini-3.5-flash,CLICKHOUSE_HOST=your-ch-host,CLICKHOUSE_PORT=8443,CLICKHOUSE_USERNAME=default,CLICKHOUSE_PASSWORD=your-password,CLICKHOUSE_DATABASE=default,CORS_ORIGINS=*,APP_ENV=production
 ```
 
-### Frontend Deployment
+### Frontend Deployment (Firebase Hosting)
 ```bash
 cd frontend
 npm run build
 firebase deploy --only hosting
 ```
-Live Frontend URL: `https://lexiparse-app.web.app`
 
 ---
 
-## 📋 Submission Checklist
-- [x] **Track:** Taskmaster (Autonomous Action Workflows)
-- [x] **Model:** Gemini 3.5 Flash (Vertex AI & ADK)
-- [x] **Autonomous Action:** Unattended async background audit & proactive alert dispatch
-- [x] **State Management:** ClickHouse persisted status lifecycle (`queued` → `processing` → `needs_review` / `completed`)
-- [x] **Error & Confidence Handling:** Low-confidence extraction (<75%) routing to human review
-- [x] **Live Frontend:** https://lexiparse-app.web.app
-- [x] **Live Backend:** https://lexiparse-api-526506102723.asia-southeast1.run.app
-- [x] **Video:** ~4 minutes, public link, demonstrates live unattended background execution and Google Cloud Run / Vertex AI proof
-- [x] **Repo:** Public with MIT license
+## 🧪 Automated Verification & Testing
 
+The repository includes end-to-end integration and live cloud verification suites:
+```bash
+# Test local end-to-end extraction and ADK agent pipeline
+python test_e2e_pipeline.py
 
+# Test live deployed Cloud Run and ClickHouse integration
+python test_cloud_run_live.py
+```
+
+---
+
+## 📄 License
+This project is licensed under the [MIT License](LICENSE).

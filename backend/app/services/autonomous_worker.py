@@ -14,7 +14,7 @@ def run_autonomous_audit_pipeline(contract_id: UUID, pdf_bytes: bytes):
     """
     Autonomous pipeline executed unattended in the background:
     1. Sets status -> processing
-    2. Runs Gemini 3.5 Pro extraction
+    2. Runs Gemini 3.5 Flash extraction
     3. Runs proactive heuristic & portfolio benchmarking audit
     4. Emits proactive alerts (ClickHouse + optional webhook)
     5. Checks confidence scores: routes to needs_review or completed
@@ -23,7 +23,7 @@ def run_autonomous_audit_pipeline(contract_id: UUID, pdf_bytes: bytes):
     try:
         clickhouse_client.update_contract_status(contract_id, status="processing")
         
-        # 1. Extract clauses & baseline risks via Gemini 3.5 Pro
+        # 1. Extract clauses & baseline risks via Gemini 3.5 Flash
         parsed = document_parser.parse_contract(pdf_bytes)
         clauses = parsed.get("clauses", [])
         risks = parsed.get("risks", [])

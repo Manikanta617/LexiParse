@@ -219,7 +219,12 @@ def update_contract_stats(contract_id: UUID, total_clauses: int, risk_score: int
         client.query("ALTER TABLE contracts UPDATE total_clauses = %(tc)s, risk_score = %(rs)s WHERE id = %(id)s",
             parameters={"tc": total_clauses, "rs": risk_score, "id": str(contract_id)})
 
-def execute_query(sql: str, parameters: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+def execute_query(sql: str, parameters: Optional[dict] = None) -> list[dict]:
+    """Execute arbitrary read-only query and return list of dicts. Guarded against mutations."""
+    clean_sql = sql.strip().upper()
+    if not clean_sql.startswith("SELECT") and not clean_sql.startswith("WITH"):
+        raise ValueError("Security guard: Only read-only SELECT queries are permitted.")
     client = get_client()
-    result = client.query(sql, parameters=parameters or {})
-    return [dict(zip(result.column_names, row)) for row in result.result_rows]
+    result = client.query(sql, parameters=parameters)
+    cols = result.column_names
+    return [dict(zip(cols, row)) for row in result.result_rows]

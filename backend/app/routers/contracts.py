@@ -56,23 +56,6 @@ async def upload_document(contract_id: UUID, background_tasks: BackgroundTasks, 
         async_action_triggered=True
     )
 
-@router.post("/pubsub-trigger")
-async def pubsub_webhook(request: Request, background_tasks: BackgroundTasks):
-    """Google Cloud Pub/Sub push trigger endpoint for Cloud Run asynchronous workers."""
-    body = await request.json()
-    message = body.get("message", {})
-    data_b64 = message.get("data")
-    if not data_b64:
-        return {"status": "ignored", "reason": "no data"}
-    try:
-        payload = json.loads(base64.b64decode(data_b64).decode("utf-8"))
-        contract_id = UUID(payload.get("contract_id"))
-        # In a full Cloud Storage flow, payload points to GCS URI or bytes
-        # For direct dispatch, background runner handles processing
-        return {"status": "dispatched", "contract_id": str(contract_id)}
-    except Exception as e:
-        raise HTTPException(400, f"PubSub decoding error: {str(e)}")
-
 @router.get("/{contract_id}/clauses")
 async def get_clauses(contract_id: UUID):
     return [ClauseData(**c) for c in clickhouse_client.get_clauses(contract_id)]

@@ -10,6 +10,8 @@
 !backend/app/**
 !frontend/package.json
 !frontend/tsconfig.json
+!backend/.env.example
+!.env.example
 
 # Python
 __pycache__/
@@ -27,8 +29,19 @@ out/
 build/
 dist/
 
-# Local deployment scripts
+# Local deployment & test scripts
 deploy_cloud_run.py
+record_official_demo.py
+test_vertex.py
+
+# Demo recordings, media & submission scratch
+demo_recording/
+video_test/
+demo_assets/
+*.mp4
+*.webm
+*.wav
+SUBMISSION_DETAILS.md
 
 # Firebase cache
 .firebase/
