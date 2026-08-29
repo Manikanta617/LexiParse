@@ -9,13 +9,16 @@ import uuid
 # Add backend directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend")))
 
+from dotenv import load_dotenv
+load_dotenv(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend/.env")))
+
 from app.services import clickhouse_client, autonomous_worker, adk_agent
 import pymupdf
 
 def create_sample_contract_pdf() -> bytes:
     doc = pymupdf.open()
     page = doc.new_page()
-    text = \"\"\"
+    text = """
     ENTERPRISE MANAGED CLOUD SERVICES AGREEMENT 2026
 
     1. Scope of Services:
@@ -33,7 +36,7 @@ def create_sample_contract_pdf() -> bytes:
     4. Regulatory Compliance and Sovereignty:
     Customer is solely responsible for ensuring all data stored or processed complies with applicable local, state,
     and international data protection and cross-border transfer laws.
-    \"\"\"
+    """
     page.insert_text((50, 50), text, fontsize=11)
     pdf_bytes = doc.tobytes()
     doc.close()
