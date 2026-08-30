@@ -194,7 +194,13 @@ function DashboardContent() {
             </div>
 
             <div className="grid gap-4">
-              {alerts.length === 0 ? (
+              {contract.status === "processing" || contract.status === "queued" ? (
+                <div className="p-12 rounded-2xl border border-primary/30 bg-primary/5 text-center text-muted-foreground flex flex-col items-center justify-center gap-3">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  <p className="font-semibold text-foreground text-base">Autonomous Background Audit in Progress...</p>
+                  <p className="text-sm max-w-md">Gemini 3.5 Flash is extracting clauses and ClickHouse is computing portfolio anomaly benchmarks asynchronously.</p>
+                </div>
+              ) : alerts.length === 0 ? (
                 <div className="p-8 rounded-2xl border border-border bg-card text-center text-muted-foreground">
                   <CheckCircle2 className="w-10 h-10 mx-auto mb-2 text-emerald-400" />
                   <p className="font-semibold text-foreground">No High-Risk Anomalies Detected</p>
